@@ -18,7 +18,7 @@ export function DealCard({ card }: { card: DealCardData }) {
         {card.headlines.length > 0 ? (
           <dl className="flex items-end justify-between gap-4">
             {card.headlines.map((figure) => (
-              <div key={figure.id}>
+              <div key={figure.id} className="not-first:text-right">
                 <dt className="text-sm text-muted">{figureLabel(figure)}</dt>
                 <dd className="text-3xl font-semibold tracking-tight tabular-nums">
                   {formatFigure(figure)}
