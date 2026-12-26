@@ -5,7 +5,8 @@ import seed from "@/data/properties.json";
 import type { Property } from "@/db/schema";
 import { buildFlipCards, buildRentCards } from "@/lib/deal-card";
 import { DEFAULT_FLIP_ASSUMPTIONS, rankFlips } from "@/lib/flip-ranking";
-import { flipExplanation, VERIFY_WARNING } from "@/lib/flip-text";
+import { flipExplanation } from "@/lib/flip-text";
+import { formatFigure } from "@/lib/format";
 import { parseListings } from "@/lib/parse-listings";
 import { makeProperty } from "./fixtures";
 
@@ -22,31 +23,23 @@ describe("flip cards", () => {
   const top = buildFlipCards(rankFlips(listings).slice(0, 3));
 
   test.each([
-    [0, "P023", "21.8%", "$134,000", "$74,800", true],
-    [1, "P021", "19.0%", "$189,000", "$100,080", false],
-    [2, "P004", "9.0%", "$147,000", "$58,520", true],
-  ])("seed pick %i is %s with the spec's figures", (index, id, gap, price, profit, warned) => {
+    [0, "P023", ["21.8%", "$74,800", "$134,000", "$160,720"], "Stale"],
+    [1, "P021", ["19.0%", "$100,080", "$189,000", "$231,120"], "Normal"],
+    [2, "P004", ["9.0%", "$58,520", "$147,000", "$179,760"], "Stale"],
+  ])("seed pick %i is %s with the spec's figures", (index, id, figures, days) => {
     const card = top[index];
-    const html = text(card);
     expect(card).toMatchObject({ propertyId: id, rank: index + 1, badge: "Under your limit" });
-    expect(html).toContain("Room under max offer");
-    expect(html).toContain(price);
-    expect(html).toContain("Profit (est.)");
-    expect(html).toContain(`Listed ${gap} under your max offer. Estimated profit ${profit}.`);
-    expect(html.includes(VERIFY_WARNING)).toBe(warned);
-    // The warning replaces the ordinary days-listed message.
-    expect(html.includes("Time listed:")).toBe(!warned);
+    expect(card.headlines.map((figure) => figure.label)).toEqual(["Room under max offer", "Profit"]);
+    expect(card.figures.map((figure) => figure.label)).toEqual(["List price", "Total cost"]);
+    expect([...card.headlines, ...card.figures].map(formatFigure)).toEqual(figures);
+    expect(card.sections.map((section) => section.title)).toEqual([`Time listed: ${days}`]);
   });
 
-  test("a listing over the limit with a loss says so", () => {
+  test("a listing over the limit shows a negative gap and profit", () => {
     const html = text(flipCard({ listPrice: 256000, arvEstimate: 275000, repairEstimate: 41000 }));
     expect(html).toContain("Too expensive");
-    expect(html).toContain("Listed 40.8% over your max offer. Estimated loss $64,480.");
-  });
-
-  test("a gap that rounds to zero is not called over or under", () => {
-    const html = text(flipCard({ listPrice: 100001, arvEstimate: 200000, repairEstimate: 40000 }));
-    expect(html).toContain("Listed at about your max offer.");
+    expect(html).toContain("-40.8%");
+    expect(html).toContain("-$64,480");
   });
 
   test("a listing that can't be scored names the field and shows no $0", () => {
@@ -66,7 +59,7 @@ test("the explanation states the assumptions in use", () => {
 describe("rent cards", () => {
   test("lead with monthly rent", () => {
     const card = rentCard();
-    expect(card.headline).toMatchObject({ id: "rent", value: 2660, format: "usdPerMonth" });
+    expect(card.headlines[0]).toMatchObject({ id: "rent", value: 2660, format: "usdPerMonth" });
     expect(card.figures.map((figure) => figure.value)).toEqual([156000, 25000]);
     expect(card.facts).toEqual(["2 bd", "1.5 ba", "1,976 sqft"]);
   });

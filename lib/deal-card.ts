@@ -2,10 +2,8 @@ import type { Property } from "../db/schema";
 import type { FlipResult } from "./flip-ranking";
 import {
   DAYS_TEXT,
-  flipReason,
   GAP_LABELS,
   unscoredReason,
-  VERIFY_WARNING,
 } from "./flip-text";
 import { formatNumber } from "./format";
 
@@ -33,11 +31,9 @@ export type DealCardData = {
   status: string;
   daysListed: number;
   facts: string[];
-  /** Null when the listing can't be scored. */
-  headline: Figure | null;
+  /** Shown large, side by side. Empty when the listing can't be scored. */
+  headlines: Figure[];
   badge?: string;
-  /** A caution shown prominently, above the figures. */
-  warning?: string;
   figures: Figure[];
   sections: CardSection[];
 };
@@ -61,25 +57,22 @@ function buildFlipCard(
   if (!result.scored) {
     return {
       ...base,
-      headline: null,
-      sections: [{ id: "why", title: "Why", text: unscoredReason(result) }],
+      headlines: [],
+      sections: [{ id: "missing", title: "Missing data", text: unscoredReason(result) }],
     };
   }
 
   const days = DAYS_TEXT[result.daysLabel];
   return {
     ...base,
-    headline: {
-      id: "gap",
-      label: "Room under max offer",
-      value: result.gapPercent,
-      format: "percent",
-      kind: "calculated",
-    },
-    badge: GAP_LABELS[result.gapLabel],
-    warning: result.verifyEstimates ? VERIFY_WARNING : undefined,
-    figures: [
-      ...base.figures,
+    headlines: [
+      {
+        id: "gap",
+        label: "Room under max offer",
+        value: result.gapPercent,
+        format: "percent",
+        kind: "calculated",
+      },
       {
         id: "profit",
         label: "Profit",
@@ -88,12 +81,19 @@ function buildFlipCard(
         kind: "estimate",
       },
     ],
+    badge: GAP_LABELS[result.gapLabel],
+    figures: [
+      ...base.figures,
+      {
+        id: "total-cost",
+        label: "Total cost",
+        value: result.totalCost,
+        format: "usd",
+        kind: "estimate",
+      },
+    ],
     sections: [
-      { id: "why", title: "Why", text: flipReason(result) },
-      // The warning already covers how long the house has been listed.
-      ...(result.verifyEstimates
-        ? []
-        : [{ id: "days", title: `Time listed: ${days.label}`, text: days.message }]),
+      { id: "days", title: `Time listed: ${days.label}`, text: days.message },
     ],
   };
 }
@@ -108,13 +108,15 @@ export function buildRentCards(
     .flatMap((id) => byId.get(id) ?? [])
     .map((property, index) => ({
       ...describeProperty(property, index + 1),
-      headline: {
-        id: "rent",
-        label: "Rent",
-        value: property.rentEstimateMonthly,
-        format: "usdPerMonth",
-        kind: "estimate",
-      },
+      headlines: [
+        {
+          id: "rent",
+          label: "Rent",
+          value: property.rentEstimateMonthly,
+          format: "usdPerMonth",
+          kind: "estimate",
+        },
+      ],
       figures: [
         listPrice(property),
         {

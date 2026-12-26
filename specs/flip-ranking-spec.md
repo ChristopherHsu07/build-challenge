@@ -110,7 +110,7 @@ Days listed adds a label but never moves a listing up or down.
 | 15–59 | Normal | Some room to negotiate |
 | 60 or more | Stale | More room to negotiate, but ask why it hasn’t sold |
 
-A stale listing that is also under her limit gets a stronger warning: “Looks great on paper, but hasn’t sold. Check the ARV and repairs first.” P023, P004 and P029 trigger it today.
+On the listing page, a stale listing that is also under her limit gets a stronger warning: “Looks great on paper, but hasn’t sold. Check the ARV and repairs first.” P023, P004 and P029 trigger it today. The main list shows only the days listed label and message.
 
 ## What the website shows
 
@@ -121,13 +121,15 @@ The main list answers “where do I look first?” and the listing page answers 
 | Address, city, list price | Yes | Yes |
 | Gap % and its label | Yes | Yes |
 | Estimated profit | Yes | Yes, line by line |
-| Days listed label or warning | Yes | Yes |
+| Total cost | Yes | Yes, line by line |
+| Days listed label and message | Yes | Yes |
+| Stale but under her limit warning | No | Yes |
 | Max offer and gap in dollars | No | Yes |
 | Return on cost | No | Yes, marked “assumes all cash” |
 | Likely price | No | Yes, marked “estimate” |
 | ARV, repairs and assumptions | No | Yes, editable |
 
-**On screen, call gap % “Room under max offer.”** The name explains itself. Each of the top 3 also gets a one-line reason, such as: “P021: listed 19.0% under your max offer. Estimated profit $100,080.”
+**On screen, call gap % “Room under max offer.”** The name explains itself. On the main list it sits beside estimated profit at the same size, with list price and total cost below. The listing page also gives a one-line reason, such as: “P021: listed 19.0% under your max offer. Estimated profit $100,080.”
 
 **How edits behave**
 
