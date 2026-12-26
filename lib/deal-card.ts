@@ -31,6 +31,10 @@ export type DealCardData = {
   status: string;
   daysListed: number;
   facts: string[];
+  /** Where the card leads when clicked. */
+  href?: string;
+  /** True when Maya changed this listing's estimates. */
+  edited?: boolean;
   /** Shown large, side by side. Empty when the listing can't be scored. */
   headlines: Figure[];
   badge?: string;
@@ -41,10 +45,13 @@ export type DealCardData = {
 /** Builds cards from ranked listings, best first. */
 export function buildFlipCards(
   ranked: { listing: Property; result: FlipResult }[],
+  isEdited: (id: string) => boolean = () => false,
 ): DealCardData[] {
-  return ranked.map(({ listing, result }, index) =>
-    buildFlipCard(listing, result, index + 1),
-  );
+  return ranked.map(({ listing, result }, index) => ({
+    ...buildFlipCard(listing, result, index + 1),
+    href: `/listings/${encodeURIComponent(listing.id)}`,
+    edited: isEdited(listing.id),
+  }));
 }
 
 function buildFlipCard(
@@ -52,7 +59,7 @@ function buildFlipCard(
   result: FlipResult,
   rank: number,
 ): DealCardData {
-  const base = { ...describeProperty(property, rank), figures: [listPrice(property)] };
+  const base = { ...describeProperty(property), rank, figures: [listPrice(property)] };
 
   if (!result.scored) {
     return {
@@ -107,7 +114,8 @@ export function buildRentCards(
   return pickIds
     .flatMap((id) => byId.get(id) ?? [])
     .map((property, index) => ({
-      ...describeProperty(property, index + 1),
+      ...describeProperty(property),
+      rank: index + 1,
       headlines: [
         {
           id: "rent",
@@ -131,10 +139,9 @@ export function buildRentCards(
     }));
 }
 
-function describeProperty(property: Property, rank: number) {
+export function describeProperty(property: Property) {
   return {
     propertyId: property.id,
-    rank,
     address: property.address,
     location: `${property.city}, ${property.state}`,
     status: property.status,

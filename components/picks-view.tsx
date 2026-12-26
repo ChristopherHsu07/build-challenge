@@ -1,28 +1,62 @@
 "use client";
 
 import { useState } from "react";
-import type { DealCardData } from "@/lib/deal-card";
-import { DEFAULT_FLIP_ASSUMPTIONS } from "@/lib/flip-ranking";
+import type { Property } from "@/db/schema";
+import { buildFlipCards, buildRentCards } from "@/lib/deal-card";
+import {
+  applyAssumptions,
+  applyEstimates,
+  hasEdits,
+  isListingEdited,
+  NO_EDITS,
+} from "@/lib/flip-edits";
+import { rankFlips } from "@/lib/flip-ranking";
 import { flipExplanation } from "@/lib/flip-text";
-import type { Mode } from "@/lib/picks";
+import { type Mode, SAMPLE_RENT_PICKS } from "@/lib/picks";
 import { DealCard } from "./deal-card";
 import { ModeSwitch } from "./mode-switch";
+import { updateFlipEdits, useFlipEdits } from "./use-flip-edits";
 
-export function PicksView({ cards }: { cards: Record<Mode, DealCardData[]> }) {
+/** Ranks in the browser, because Maya's edits are saved there. */
+export function PicksView({ listings }: { listings: Property[] }) {
   const [mode, setMode] = useState<Mode>("flip");
-  const visible = cards[mode];
+  const edits = useFlipEdits();
+  const assumptions = applyAssumptions(edits);
+
+  const cards =
+    mode === "flip"
+      ? buildFlipCards(
+          rankFlips(
+            listings.map((listing) => applyEstimates(listing, edits)),
+            { assumptions },
+          ).slice(0, 3),
+          (id) => isListingEdited(edits, id),
+        )
+      : buildRentCards(SAMPLE_RENT_PICKS, listings);
 
   return (
     <>
       <ModeSwitch mode={mode} onChange={setMode} />
       <p className="mt-4 text-sm text-muted">
         {mode === "flip"
-          ? flipExplanation(DEFAULT_FLIP_ASSUMPTIONS)
+          ? flipExplanation(assumptions)
           : "Sample picks. Rental ranking isn’t live yet."}
       </p>
-      {visible.length > 0 ? (
+      {mode === "flip" && hasEdits(edits) && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 text-sm">
+          <p className="font-medium">Using your edits.</p>
+          <button
+            type="button"
+            onClick={() => updateFlipEdits(() => NO_EDITS)}
+            className="min-h-11 cursor-pointer font-semibold text-accent underline"
+          >
+            Reset all edits
+          </button>
+        </div>
+      )}
+      {cards.length > 0 ? (
         <ol className="mt-6 grid gap-4 lg:grid-cols-3">
-          {visible.map((card) => (
+          {cards.map((card) => (
             <li key={card.propertyId}>
               <DealCard card={card} />
             </li>

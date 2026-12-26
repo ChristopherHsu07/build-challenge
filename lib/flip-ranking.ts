@@ -35,6 +35,8 @@ export type DaysLabel = "new" | "normal" | "stale";
 /** Dollar and percent figures are unrounded. Round only for display. */
 export type FlipScore = {
   scored: true;
+  /** The part of the ARV that covers the offer and repairs. */
+  arvShare: number;
   maxOffer: number;
   gapDollars: number;
   gapPercent: number;
@@ -76,8 +78,8 @@ export function scoreFlip(
     };
   }
 
-  const maxOffer =
-    percentOf(arvEstimate, assumptions.maxOfferPercent) - repairEstimate;
+  const arvShare = percentOf(arvEstimate, assumptions.maxOfferPercent);
+  const maxOffer = arvShare - repairEstimate;
   const gapDollars = maxOffer - listPrice;
   // Multiply first: dividing first can push an exact -5% past its cutoff.
   const gapPercent = (gapDollars * 100) / listPrice;
@@ -100,6 +102,7 @@ export function scoreFlip(
 
   return {
     scored: true,
+    arvShare,
     maxOffer,
     gapDollars,
     gapPercent,
@@ -144,7 +147,7 @@ function compareResults(a: FlipResult, b: FlipResult): number {
   return Number(b.scored) - Number(a.scored);
 }
 
-function isPending({ status }: FlipListing): boolean {
+export function isPending({ status }: Pick<FlipListing, "status">): boolean {
   return status.trim().toLowerCase() === "pending";
 }
 

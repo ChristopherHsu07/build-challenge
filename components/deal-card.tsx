@@ -1,16 +1,32 @@
+import Link from "next/link";
 import type { DealCardData, Figure } from "@/lib/deal-card";
 import { formatFigure } from "@/lib/format";
 
 export function DealCard({ card }: { card: DealCardData }) {
   return (
-    <article className="flex h-full flex-col gap-5 rounded-2xl border border-line bg-surface p-5">
+    <article className="relative flex h-full flex-col gap-5 rounded-2xl border border-line bg-surface p-5 has-[a]:hover:border-accent">
       <header className="flex items-start gap-3">
         <span className="font-semibold text-accent tabular-nums">
           #{card.rank}
         </span>
         <div className="min-w-0">
-          <h2 className="font-semibold break-words">{card.address}</h2>
-          <p className="text-sm text-muted">{card.location}</p>
+          <h2 className="font-semibold break-words">
+            {card.href ? (
+              // Covers the whole card, but is read out as just the address.
+              <Link
+                href={card.href}
+                className="after:absolute after:inset-0 after:rounded-2xl"
+              >
+                {card.address}
+              </Link>
+            ) : (
+              card.address
+            )}
+          </h2>
+          <p className="text-sm text-muted">
+            {card.location}
+            {card.edited && <span className="font-semibold text-accent"> · Edited</span>}
+          </p>
         </div>
       </header>
 
@@ -60,6 +76,11 @@ export function DealCard({ card }: { card: DealCardData }) {
           {card.status}, listed {card.daysListed}{" "}
           {card.daysListed === 1 ? "day" : "days"}
         </p>
+        {card.href && (
+          <p aria-hidden="true" className="mt-3 font-semibold text-accent">
+            View details →
+          </p>
+        )}
       </footer>
     </article>
   );
