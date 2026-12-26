@@ -7,6 +7,9 @@
   --color-muted: #56625c;
   --color-line: #dfe4e1;
   --color-accent: #0b6b4b;
+  --color-caution: #7a3e00;
+  --color-caution-surface: #fff4e0;
+  --color-caution-line: #efc98a;
 }
 
 @theme inline {

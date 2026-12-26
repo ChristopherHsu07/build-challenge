@@ -1,21 +1,20 @@
 import { connection } from "next/server";
 import { PicksView } from "@/components/picks-view";
-import { getPropertiesByIds } from "@/db/queries";
-import { buildDealCards } from "@/lib/deal-card";
-import { getTopPicks } from "@/lib/picks";
+import { getProperties } from "@/db/queries";
+import { buildFlipCards, buildRentCards } from "@/lib/deal-card";
+import { rankFlips } from "@/lib/flip-ranking";
+import { SAMPLE_RENT_PICKS } from "@/lib/picks";
 
 export default async function Home() {
   await connection(); // Read listings on every request, not at build time.
 
-  const flipIds = getTopPicks("flip");
-  const rentIds = getTopPicks("rent");
-  const properties = await getPropertiesByIds([...flipIds, ...rentIds]);
+  const properties = await getProperties();
 
   return (
     <PicksView
       cards={{
-        flip: buildDealCards("flip", flipIds, properties),
-        rent: buildDealCards("rent", rentIds, properties),
+        flip: buildFlipCards(rankFlips(properties).slice(0, 3)),
+        rent: buildRentCards(SAMPLE_RENT_PICKS, properties),
       }}
     />
   );

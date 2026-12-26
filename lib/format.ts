@@ -1,6 +1,10 @@
 import type { Figure } from "./deal-card";
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const percent = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 const usd = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
@@ -20,7 +24,7 @@ export function formatFigure({ value, format }: Pick<Figure, "value" | "format">
     case "usdPerMonth":
       return `${usd.format(value)}/mo`;
     case "percent":
-      return `${formatNumber(value)}%`;
+      return `${percent.format(value)}%`;
     case "number":
       return formatNumber(value);
   }

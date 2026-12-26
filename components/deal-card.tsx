@@ -14,12 +14,28 @@ export function DealCard({ card }: { card: DealCardData }) {
         </div>
       </header>
 
-      <dl>
-        <dt className="text-sm text-muted">{figureLabel(card.headline)}</dt>
-        <dd className="text-4xl font-semibold tracking-tight tabular-nums">
-          {formatFigure(card.headline)}
-        </dd>
-      </dl>
+      <div>
+        {card.headline ? (
+          <dl>
+            <dt className="text-sm text-muted">{figureLabel(card.headline)}</dt>
+            <dd className="text-4xl font-semibold tracking-tight tabular-nums">
+              {formatFigure(card.headline)}
+            </dd>
+          </dl>
+        ) : (
+          <p className="text-2xl font-semibold">Can’t score</p>
+        )}
+        {card.badge && (
+          <p className="mt-1 text-sm font-semibold text-accent">{card.badge}</p>
+        )}
+      </div>
+
+      {card.warning && (
+        <p className="rounded-lg border border-caution-line bg-caution-surface p-3 text-sm font-medium text-caution">
+          <span className="sr-only">Warning: </span>
+          {card.warning}
+        </p>
+      )}
 
       <FigureList figures={card.figures} />
 

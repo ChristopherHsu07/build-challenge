@@ -1,6 +1,13 @@
 import type { Property } from "../db/schema";
+import type { FlipResult } from "./flip-ranking";
+import {
+  DAYS_TEXT,
+  flipReason,
+  GAP_LABELS,
+  unscoredReason,
+  VERIFY_WARNING,
+} from "./flip-text";
 import { formatNumber } from "./format";
-import type { Mode } from "./picks";
 
 export type Figure = {
   id: string;
@@ -26,28 +33,103 @@ export type DealCardData = {
   status: string;
   daysListed: number;
   facts: string[];
-  headline: Figure;
+  /** Null when the listing can't be scored. */
+  headline: Figure | null;
+  badge?: string;
+  /** A caution shown prominently, above the figures. */
+  warning?: string;
   figures: Figure[];
   sections: CardSection[];
 };
 
+/** Builds cards from ranked listings, best first. */
+export function buildFlipCards(
+  ranked: { listing: Property; result: FlipResult }[],
+): DealCardData[] {
+  return ranked.map(({ listing, result }, index) =>
+    buildFlipCard(listing, result, index + 1),
+  );
+}
+
+function buildFlipCard(
+  property: Property,
+  result: FlipResult,
+  rank: number,
+): DealCardData {
+  const base = { ...describeProperty(property, rank), figures: [listPrice(property)] };
+
+  if (!result.scored) {
+    return {
+      ...base,
+      headline: null,
+      sections: [{ id: "why", title: "Why", text: unscoredReason(result) }],
+    };
+  }
+
+  const days = DAYS_TEXT[result.daysLabel];
+  return {
+    ...base,
+    headline: {
+      id: "gap",
+      label: "Room under max offer",
+      value: result.gapPercent,
+      format: "percent",
+      kind: "calculated",
+    },
+    badge: GAP_LABELS[result.gapLabel],
+    warning: result.verifyEstimates ? VERIFY_WARNING : undefined,
+    figures: [
+      ...base.figures,
+      {
+        id: "profit",
+        label: "Profit",
+        value: result.profit,
+        format: "usd",
+        kind: "estimate",
+      },
+    ],
+    sections: [
+      { id: "why", title: "Why", text: flipReason(result) },
+      // The warning already covers how long the house has been listed.
+      ...(result.verifyEstimates
+        ? []
+        : [{ id: "days", title: `Time listed: ${days.label}`, text: days.message }]),
+    ],
+  };
+}
+
 /** Builds cards in pick order, skipping picks that aren't in the database. */
-export function buildDealCards(
-  mode: Mode,
+export function buildRentCards(
   pickIds: string[],
   properties: Property[],
 ): DealCardData[] {
   const byId = new Map(properties.map((property) => [property.id, property]));
   return pickIds
     .flatMap((id) => byId.get(id) ?? [])
-    .map((property, index) => buildDealCard(property, mode, index + 1));
+    .map((property, index) => ({
+      ...describeProperty(property, index + 1),
+      headline: {
+        id: "rent",
+        label: "Rent",
+        value: property.rentEstimateMonthly,
+        format: "usdPerMonth",
+        kind: "estimate",
+      },
+      figures: [
+        listPrice(property),
+        {
+          id: "repairs",
+          label: "Repairs",
+          value: property.repairEstimate,
+          format: "usd",
+          kind: "estimate",
+        },
+      ],
+      sections: [],
+    }));
 }
 
-export function buildDealCard(
-  property: Property,
-  mode: Mode,
-  rank: number,
-): DealCardData {
+function describeProperty(property: Property, rank: number) {
   return {
     propertyId: property.id,
     rank,
@@ -60,39 +142,16 @@ export function buildDealCard(
       fact(property.baths, "ba", "Baths"),
       fact(property.sqft, "sqft", "Sqft"),
     ],
-    headline:
-      mode === "flip"
-        ? {
-            id: "arv",
-            label: "ARV",
-            value: property.arvEstimate,
-            format: "usd",
-            kind: "estimate",
-          }
-        : {
-            id: "rent",
-            label: "Rent",
-            value: property.rentEstimateMonthly,
-            format: "usdPerMonth",
-            kind: "estimate",
-          },
-    figures: [
-      {
-        id: "list-price",
-        label: "List price",
-        value: property.listPrice,
-        format: "usd",
-        kind: "listed",
-      },
-      {
-        id: "repairs",
-        label: "Repairs",
-        value: property.repairEstimate,
-        format: "usd",
-        kind: "estimate",
-      },
-    ],
-    sections: [],
+  };
+}
+
+function listPrice(property: Property): Figure {
+  return {
+    id: "list-price",
+    label: "List price",
+    value: property.listPrice,
+    format: "usd",
+    kind: "listed",
   };
 }
 
