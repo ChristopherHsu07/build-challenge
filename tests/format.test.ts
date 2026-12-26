@@ -1,0 +1,16 @@
+import { expect, test } from "vitest";
+import { formatFigure } from "@/lib/format";
+
+test.each([
+  [254000, "usd", "$254,000"],
+  [2660, "usdPerMonth", "$2,660/mo"],
+  [7.5, "percent", "7.5%"],
+  [1976, "number", "1,976"],
+  [0, "usd", "$0"],
+] as const)("formats %s as %s", (value, format, expected) => {
+  expect(formatFigure({ value, format })).toBe(expected);
+});
+
+test("a missing value is not shown as zero", () => {
+  expect(formatFigure({ value: null, format: "usd" })).toBe("Not provided");
+});
