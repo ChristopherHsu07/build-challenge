@@ -117,12 +117,12 @@ export function hasRepairEdits(edits: FlipEdits): boolean {
   return Object.keys(edits.listings).some((id) => isRepairEdited(edits, id));
 }
 
-/** Clears repair edits on every listing. ARV and assumption edits stay. */
-export function resetRepairs(edits: FlipEdits): FlipEdits {
+/** Clears repair edits on one listing, or on all. ARV and assumption edits stay. */
+export function resetRepairs(edits: FlipEdits, onlyId?: string): FlipEdits {
   const listings: FlipEdits["listings"] = {};
   for (const [id, edit] of Object.entries(edits.listings)) {
     const rest = { ...edit };
-    delete rest.repairEstimate;
+    if (onlyId === undefined || id === onlyId) delete rest.repairEstimate;
     if (Object.keys(rest).length > 0) listings[id] = rest;
   }
   return { ...edits, listings };
@@ -136,13 +136,13 @@ export function hasEdits(edits: FlipEdits): boolean {
   return areAssumptionsEdited(edits) || Object.keys(edits.listings).length > 0;
 }
 
-function asRecord(value: unknown): Record<string, unknown> {
+export function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null
     ? (value as Record<string, unknown>)
     : {};
 }
 
-function pickValid<K extends string>(
+export function pickValid<K extends string>(
   source: Record<string, unknown>,
   fields: K[],
   rangeOf: (field: K) => Range,

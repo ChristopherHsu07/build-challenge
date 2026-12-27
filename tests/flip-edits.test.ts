@@ -135,6 +135,9 @@ test("clearing repair edits keeps ARV and assumption edits", () => {
   expect(hasRepairEdits(edits)).toBe(true);
   expect(isRepairEdited(edits, "P021")).toBe(true);
   expect(resetRepairs(edits)).toEqual(kept);
+  expect(resetRepairs(edits, "P021")).toEqual(
+    editEstimate(kept, p023, "repairEstimate", 40000),
+  );
   expect(hasRepairEdits(kept)).toBe(false);
   expect(isRepairEdited(kept, "P023")).toBe(false);
 });

@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import type { Property } from "@/db/schema";
-import { describeProperty } from "@/lib/deal-card";
 import {
   applyAssumptions,
   applyEstimates,
@@ -19,7 +17,6 @@ import {
 import {
   type FlipAssumptions,
   type FlipScore,
-  isPending,
   rankFlips,
   scoreFlip,
 } from "@/lib/flip-ranking";
@@ -33,6 +30,15 @@ import {
   VERIFY_WARNING,
 } from "@/lib/flip-text";
 import { formatFigure, formatNumber } from "@/lib/format";
+import {
+  describeRank,
+  Headline,
+  ListingHeader,
+  Panel,
+  ResetButton,
+  Row,
+  Warning,
+} from "./listing-parts";
 import { NumberField } from "./number-field";
 import { updateFlipEdits, useFlipEdits } from "./use-flip-edits";
 
@@ -51,37 +57,21 @@ export function ListingView({
   const assumptions = applyAssumptions(edits);
   const listing = applyEstimates(original, edits);
   const result = scoreFlip(listing, assumptions);
-  const { address, location, facts, status, daysListed } = describeProperty(listing);
 
   const ranked = rankFlips(
     listings.map((row) => applyEstimates(row, edits)),
     { assumptions },
   );
-  const rank = ranked.findIndex((row) => row.listing.id === listing.id) + 1;
-  const rankText = isPending(listing)
-    ? "Pending, not ranked"
-    : result.scored
-      ? `#${rank} of ${ranked.length} available listings`
-      : "Not ranked";
+  const rankText = describeRank(listing, ranked);
 
   return (
     <>
-      <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-accent">
-        ← Back to picks
-      </Link>
-      <header className="mt-2">
-        <p className="text-sm font-semibold text-accent">
-          {rankText}
-          {isListingEdited(edits, listing.id) && " · Edited"}
-        </p>
-        <h2 className="text-xl font-semibold break-words">{address}</h2>
-        <p className="text-muted">{location}</p>
-        <p className="mt-1 text-sm text-muted">
-          {[...facts, status, `Listed ${daysListed} ${daysListed === 1 ? "day" : "days"}`].join(
-            " · ",
-          )}
-        </p>
-      </header>
+      <ListingHeader
+        listing={listing}
+        rankText={rankText}
+        edited={isListingEdited(edits, listing.id)}
+        backHref="/"
+      />
 
       <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">
         <div className="grid min-w-0 gap-4">
@@ -123,12 +113,7 @@ function Breakdown({
         </dl>
         <p className="mt-1 text-sm font-semibold text-accent">{GAP_LABELS[score.gapLabel]}</p>
         <p className="mt-3">{flipReason(score)}</p>
-        {score.verifyEstimates && (
-          <p className="mt-4 rounded-lg border border-caution-line bg-caution-surface p-3 font-medium text-caution">
-            <span className="sr-only">Warning: </span>
-            {VERIFY_WARNING}
-          </p>
-        )}
+        {score.verifyEstimates && <Warning>{VERIFY_WARNING}</Warning>}
         <p className="mt-4 text-sm text-muted">
           <span className="font-semibold text-ink">Time listed: {days.label}.</span>{" "}
           {days.message}
@@ -280,68 +265,5 @@ function AssumptionEditor({ assumptions }: { assumptions: FlipAssumptions }) {
         }}
       />
     </Panel>
-  );
-}
-
-function Panel({
-  title,
-  note,
-  children,
-}: {
-  title?: string;
-  note?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="rounded-2xl border border-line bg-surface p-5">
-      {title && <h3 className="font-semibold">{title}</h3>}
-      {note && <p className="text-sm text-muted">{note}</p>}
-      <div className={title && "mt-4"}>{children}</div>
-    </section>
-  );
-}
-
-function Headline({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="not-first:text-right">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="text-3xl font-semibold tracking-tight tabular-nums">{value}</dd>
-    </div>
-  );
-}
-
-function Row({
-  label,
-  value,
-  minus = false,
-  total = false,
-}: {
-  label: string;
-  value: string;
-  minus?: boolean;
-  total?: boolean;
-}) {
-  return (
-    <div
-      className={`flex justify-between gap-4 ${total ? "border-t border-line pt-2 font-semibold" : ""}`}
-    >
-      <dt className={total ? undefined : "text-muted"}>{label}</dt>
-      <dd className="shrink-0 tabular-nums">
-        {minus && "− "}
-        {value}
-      </dd>
-    </div>
-  );
-}
-
-function ResetButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="mt-4 min-h-11 cursor-pointer rounded-lg border border-line px-4 font-semibold text-accent hover:border-accent"
-    >
-      {label}
-    </button>
   );
 }

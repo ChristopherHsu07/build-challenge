@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { parseInput, type Range } from "@/lib/flip-edits";
 
-type Unit = "$" | "%" | "months";
+type Unit = "$" | "%" | "months" | "years";
 
 const plain = new Intl.NumberFormat("en-US", { maximumFractionDigits: 10 });
 

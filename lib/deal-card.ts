@@ -7,7 +7,7 @@ import {
 } from "./flip-text";
 import { formatNumber } from "./format";
 import type { RentalResult } from "./rental-ranking";
-import { LOAN_LABELS, rentalUnscoredReason } from "./rental-text";
+import { rentalUnscoredReason } from "./rental-text";
 
 export type Figure = {
   id: string;
@@ -107,13 +107,14 @@ function buildFlipCard(
   };
 }
 
-/** Builds cards from ranked rentals, best first. They don't link anywhere yet. */
+/** Builds cards from ranked rentals, best first. */
 export function buildRentCards(
   ranked: { listing: Property; result: RentalResult }[],
   isEdited: (id: string) => boolean = () => false,
 ): DealCardData[] {
   return ranked.map(({ listing, result }, index) => ({
     ...buildRentCard(listing, result, index + 1),
+    href: `/listings/${encodeURIComponent(listing.id)}/rent`,
     edited: isEdited(listing.id),
   }));
 }
@@ -167,7 +168,6 @@ function buildRentCard(
         kind: "estimate",
       },
     ],
-    badge: LOAN_LABELS[result.loanLabel],
     sections: [
       { id: "days", title: `Time listed: ${days.label}`, text: days.message },
     ],

@@ -9,6 +9,7 @@ test.each([
   [-0.45, "percent", "-0.5%"],
   [1976, "number", "1,976"],
   [0, "usd", "$0"],
+  [-0.3, "usdPerMonth", "$0/mo"],
 ] as const)("formats %s as %s", (value, format, expected) => {
   expect(formatFigure({ value, format })).toBe(expected);
 });

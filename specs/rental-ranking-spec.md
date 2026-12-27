@@ -148,7 +148,7 @@ The main list answers “where do I look first?” and the listing page answers 
 | Address, city, list price | Yes | Yes |
 | Cap rate | Yes | Yes |
 | Monthly cash flow | Yes | Yes, line by line |
-| Loan label | Yes | Yes, with the DSCR |
+| Loan label | No | Yes, with the DSCR |
 | Days listed label and message | Yes | Yes |
 | High-rent warning | No | Yes |
 | Stale but covers the loan warning | No | Yes |
@@ -159,12 +159,12 @@ The main list answers “where do I look first?” and the listing page answers 
 | Rent | Yes | Yes, editable |
 | Repairs and assumptions | No | Yes, editable |
 
-**On screen, call cap rate “Yearly return before loan.”** The name explains itself. On the main list it sits beside monthly cash flow at the same size, with list price and rent below. Main list cards do not open anything until the rental listing page is built. That page also gives a one-line reason, such as: “P021: earns 10.3% a year before the loan. Estimated cash flow $843 a month.”
+**On screen, call cap rate “Yearly return before loan.”** The name explains itself. On the main list it sits beside monthly cash flow at the same size, with list price and rent below. Each card opens the rental listing page, which also gives a one-line reason, such as: “P021: earns 10.3% a year before the loan. Estimated cash flow $843 a month.”
 
 **How edits behave**
 
 - Rent and repairs are edited per listing. They update every figure, including the ranking.
-- Repair edits are shared with the flip ranking, because it is the same house. The Rent tab can reset them without clearing other flip edits.
+- Repair edits are shared with the flip ranking, because it is the same house. Resetting rental edits resets repairs too, but leaves ARV and flip assumptions alone.
 - Vacancy, management, maintenance, tax and insurance apply to all listings, or to all in that state. They update the ranking.
 - Down payment, loan rate and loan length update the payment, cash flow, cash-on-cash, DSCR and label. The page should say that the order will not change.
 - Closing costs update cash-on-cash only.

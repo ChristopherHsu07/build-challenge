@@ -67,11 +67,7 @@ describe("rent cards", () => {
     [2, "P023", ["7.5%", "$216/mo", "$134,000", "$1,960/mo"], "Stale"],
   ])("seed pick %i is %s with the spec's figures", (index, id, figures, days) => {
     const card = top[index];
-    expect(card).toMatchObject({
-      propertyId: id,
-      rank: index + 1,
-      badge: "Covers the loan comfortably",
-    });
+    expect(card).toMatchObject({ propertyId: id, rank: index + 1 });
     expect(card.headlines.map((figure) => figure.label)).toEqual([
       "Yearly return before loan",
       "Cash flow",
@@ -81,16 +77,15 @@ describe("rent cards", () => {
     expect(card.sections.map((section) => section.title)).toEqual([`Time listed: ${days}`]);
   });
 
-  test("don't link to the flip listing page", () => {
+  test("link to the rental page and leave the loan label to it", () => {
     const html = text(top[0]);
-    expect(html).not.toContain("href=");
-    expect(html).not.toContain("View details");
+    expect(html).toContain('href="/listings/P021/rent"');
+    expect(html).not.toContain("Covers the loan");
   });
 
   test("negative cash flow is shown as a loss", () => {
     const p017 = listings.find((row) => row.id === "P017")!;
     const html = text(rentCard(p017));
-    expect(html).toContain("Loses money each month");
     expect(html).toContain("-$45/mo");
   });
 

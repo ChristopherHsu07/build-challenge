@@ -69,6 +69,7 @@ export type RentalScore = {
   /** Net operating income: yearly rent left after running costs. */
   noi: number;
   capRatePercent: number;
+  loan: number;
   /** Principal and interest, per month. */
   loanPayment: number;
   /** Per month, before income tax. */
@@ -100,7 +101,7 @@ export function scoreRental(
   assumptions: RentalAssumptions = DEFAULT_RENTAL_ASSUMPTIONS,
 ): RentalResult {
   const { listPrice, repairEstimate, rentEstimateMonthly, state } = listing;
-  const stateCosts = assumptions.states[state.trim().toUpperCase()];
+  const stateCosts = assumptions.states[stateCode(state)];
 
   if (
     !isUsable(listPrice) ||
@@ -128,7 +129,8 @@ export function scoreRental(
   const noi = yearlyRent - vacancy - management - maintenance - propertyTax - insurance;
 
   const downPayment = percentOf(listPrice, assumptions.downPaymentPercent);
-  const loanPayment = getLoanPayment(listPrice - downPayment, assumptions);
+  const loan = listPrice - downPayment;
+  const loanPayment = getLoanPayment(loan, assumptions);
   const cashFlow = noi / 12 - loanPayment;
   const cashInvested =
     downPayment + repairEstimate + percentOf(listPrice, assumptions.closingCostPercent);
@@ -148,6 +150,7 @@ export function scoreRental(
     insurance,
     noi,
     capRatePercent: (noi * 100) / totalCost,
+    loan,
     loanPayment,
     cashFlow,
     cashInvested,
@@ -179,6 +182,11 @@ export function rankRentals<T extends RentalListing>(
         compareResults(a.result, b.result) ||
         a.listing.id.localeCompare(b.listing.id),
     );
+}
+
+/** The key used for state costs: " tx" becomes "TX". */
+export function stateCode(state: string): string {
+  return state.trim().toUpperCase();
 }
 
 function compareResults(a: RentalResult, b: RentalResult): number {
