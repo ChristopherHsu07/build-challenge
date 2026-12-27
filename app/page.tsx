@@ -1,9 +1,8 @@
-import { connection } from "next/server";
 import { PicksView } from "@/components/picks-view";
-import { getProperties } from "@/db/queries";
+import { loadListings } from "@/lib/page-data";
 
 export default async function Home() {
-  await connection(); // Read listings on every request, not at build time.
+  const { listings, savedIds } = await loadListings();
 
-  return <PicksView listings={await getProperties()} />;
+  return <PicksView listings={listings} savedIds={savedIds} />;
 }

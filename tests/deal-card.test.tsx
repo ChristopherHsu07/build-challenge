@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { DealCard } from "@/components/deal-card";
+import { ListingRow } from "@/components/listing-row";
 import seed from "@/data/properties.json";
 import type { Property } from "@/db/schema";
 import { buildFlipCards, buildRentCards } from "@/lib/deal-card";
@@ -124,4 +125,31 @@ test("the card renders figures inside a section", () => {
   });
   expect(html).toContain("Why this deal");
   expect(html).toContain("12.5%");
+});
+
+describe("rows", () => {
+  const row = (card: Parameters<typeof ListingRow>[0]["card"]) =>
+    renderToStaticMarkup(<ListingRow card={card} />);
+
+  test("show the rank, both headline figures and a link that keeps the filters", () => {
+    const cards = buildFlipCards(rankFlips(listings), () => false, "?max=200000");
+    const html = row(cards[3]);
+    for (const expected of ["#4", "7.2%", "$194,000", "Stale", 'href="/listings/P029?max=200000"']) {
+      expect(html).toContain(expected);
+    }
+  });
+
+  test("show Pending instead of a rank", () => {
+    const [card] = buildFlipCards(
+      rankFlips([makeProperty({ status: "Pending" })], { includePending: true }),
+    );
+    expect(row(card)).toContain("Pending");
+    expect(row(card)).not.toContain("#");
+  });
+
+  test("say why a listing can't be scored", () => {
+    const html = row(rentCard({ rentEstimateMonthly: null }));
+    expect(html).toContain("Not ranked");
+    expect(html).toContain("Missing or not above $0: rent.");
+  });
 });

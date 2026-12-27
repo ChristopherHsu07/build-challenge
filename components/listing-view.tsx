@@ -49,9 +49,13 @@ const percent = (value: number) => formatFigure({ value, format: "percent" });
 export function ListingView({
   original,
   listings,
+  savedIds,
+  backHref,
 }: {
   original: Property;
   listings: Property[];
+  savedIds: string[];
+  backHref: string;
 }) {
   const edits = useFlipEdits();
   const assumptions = applyAssumptions(edits);
@@ -70,7 +74,8 @@ export function ListingView({
         listing={listing}
         rankText={rankText}
         edited={isListingEdited(edits, listing.id)}
-        backHref="/"
+        backHref={backHref}
+        savedIds={savedIds}
       />
 
       <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">

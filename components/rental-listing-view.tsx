@@ -60,9 +60,13 @@ const percent = (value: number) => formatFigure({ value, format: "percent" });
 export function RentalListingView({
   original,
   listings,
+  savedIds,
+  backHref,
 }: {
   original: Property;
   listings: Property[];
+  savedIds: string[];
+  backHref: string;
 }) {
   const flipEdits = useFlipEdits(); // Repair edits are shared with flips.
   const rentalEdits = useRentalEdits();
@@ -79,7 +83,8 @@ export function RentalListingView({
         listing={listing}
         rankText={describeRank(listing, ranked)}
         edited={isRepairEdited(flipEdits, listing.id) || isRentEdited(rentalEdits, listing.id)}
-        backHref="/?mode=rent"
+        backHref={backHref}
+        savedIds={savedIds}
       />
 
       <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">

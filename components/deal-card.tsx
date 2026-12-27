@@ -1,15 +1,16 @@
 import Link from "next/link";
-import type { DealCardData, Figure } from "@/lib/deal-card";
+import type { ReactNode } from "react";
+import { type DealCardData, type Figure, rankText } from "@/lib/deal-card";
 import { formatFigure } from "@/lib/format";
 
-export function DealCard({ card }: { card: DealCardData }) {
+export function DealCard({ card, action }: { card: DealCardData; action?: ReactNode }) {
   return (
     <article className="relative flex h-full flex-col gap-5 rounded-2xl border border-line bg-surface p-5 has-[a]:hover:border-accent">
       <header className="flex items-start gap-3">
         <span className="font-semibold text-accent tabular-nums">
-          #{card.rank}
+          {rankText(card)}
         </span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h2 className="font-semibold break-words">
             {card.href ? (
               // Covers the whole card, but is read out as just the address.
@@ -28,6 +29,7 @@ export function DealCard({ card }: { card: DealCardData }) {
             {card.edited && <span className="font-semibold text-accent"> · Edited</span>}
           </p>
         </div>
+        {action}
       </header>
 
       <div>
@@ -99,6 +101,6 @@ function FigureList({ figures }: { figures: Figure[] }) {
   );
 }
 
-function figureLabel(figure: Figure): string {
+export function figureLabel(figure: Figure): string {
   return figure.kind === "estimate" ? `${figure.label} (est.)` : figure.label;
 }

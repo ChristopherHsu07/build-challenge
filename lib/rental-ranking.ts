@@ -4,6 +4,7 @@ import {
   getDaysLabel,
   isPending,
   isUsable,
+  numberRanks,
   percentOf,
 } from "./flip-ranking";
 
@@ -165,7 +166,7 @@ export function scoreRental(
 
 /**
  * Best rental first: cap rate, then cash flow, then ID to keep the order stable.
- * Listings that can't be scored go last.
+ * Listings that can't be scored go last. They and pending listings get no rank.
  */
 export function rankRentals<T extends RentalListing>(
   listings: readonly T[],
@@ -173,8 +174,8 @@ export function rankRentals<T extends RentalListing>(
     assumptions = DEFAULT_RENTAL_ASSUMPTIONS,
     includePending = false,
   }: { assumptions?: RentalAssumptions; includePending?: boolean } = {},
-): { listing: T; result: RentalResult }[] {
-  return listings
+): { listing: T; result: RentalResult; rank: number | null }[] {
+  const sorted = listings
     .filter((listing) => includePending || !isPending(listing))
     .map((listing) => ({ listing, result: scoreRental(listing, assumptions) }))
     .sort(
@@ -182,6 +183,7 @@ export function rankRentals<T extends RentalListing>(
         compareResults(a.result, b.result) ||
         a.listing.id.localeCompare(b.listing.id),
     );
+  return numberRanks(sorted);
 }
 
 /** The key used for state costs: " tx" becomes "TX". */

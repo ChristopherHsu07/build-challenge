@@ -1,16 +1,25 @@
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { ListingView } from "@/components/listing-view";
-import { getProperties } from "@/db/queries";
+import { backToPicks, loadListings } from "@/lib/page-data";
 
-export default async function ListingPage({ params }: PageProps<"/listings/[id]">) {
-  await connection(); // Read listings on every request, not at build time.
+export default async function ListingPage({
+  params,
+  searchParams,
+}: PageProps<"/listings/[id]">) {
   const { id } = await params;
 
   // Every listing is needed to work out this one's rank.
-  const listings = await getProperties();
+  const { listings, savedIds } = await loadListings();
   const original = listings.find((listing) => listing.id === id);
   if (!original) notFound();
 
-  return <ListingView key={id} original={original} listings={listings} />;
+  return (
+    <ListingView
+      key={id}
+      original={original}
+      listings={listings}
+      savedIds={savedIds}
+      backHref={backToPicks(await searchParams, "flip", listings)}
+    />
+  );
 }

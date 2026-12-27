@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { DealCard } from "@/components/deal-card";
 import { ListingView } from "@/components/listing-view";
 import seed from "@/data/properties.json";
@@ -10,12 +10,14 @@ import { VERIFY_WARNING } from "@/lib/flip-text";
 import { parseListings } from "@/lib/parse-listings";
 import { makeProperty } from "./fixtures";
 
+vi.mock("@/app/actions", () => ({ setSaved: vi.fn() })); // Needs a server.
+
 const listings = parseListings(seed).map((row) => makeProperty(row as Partial<Property>));
 
 /** Visible text only, with a single space between elements. */
 function render(id: string, rows = listings): string {
   const original = rows.find((row) => row.id === id)!;
-  return renderToStaticMarkup(<ListingView original={original} listings={rows} />)
+  return renderToStaticMarkup(<ListingView original={original} listings={rows} savedIds={["P021"]} backHref="/" />)
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ");
 }
@@ -75,4 +77,10 @@ test("flip cards link to the listing and mark edits", () => {
   expect(html).toContain('href="/listings/P023"');
   expect(html).toContain("Edited");
   expect(renderToStaticMarkup(<DealCard card={second} />)).not.toContain("Edited");
+});
+
+test("the save button shows whether the listing is on the shortlist", () => {
+  expect(render("P021")).toContain("Saved 754 Mesquite Dr");
+  expect(render("P023")).toContain("Save 1238 Ash Dr");
+  expect(render("P023")).toContain("Shortlist (1)");
 });

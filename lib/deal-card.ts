@@ -1,5 +1,5 @@
 import type { Property } from "../db/schema";
-import type { FlipResult } from "./flip-ranking";
+import { type FlipResult, getDaysLabel, isPending } from "./flip-ranking";
 import {
   DAYS_TEXT,
   GAP_LABELS,
@@ -27,11 +27,13 @@ export type CardSection = {
 
 export type DealCardData = {
   propertyId: string;
-  rank: number;
+  /** Null when the listing is pending or can't be scored. */
+  rank: number | null;
   address: string;
   location: string;
   status: string;
   daysListed: number;
+  daysLabel: string;
   facts: string[];
   /** Where the card leads when clicked. */
   href?: string;
@@ -44,14 +46,20 @@ export type DealCardData = {
   sections: CardSection[];
 };
 
-/** Builds cards from ranked listings, best first. */
+export function rankText({ rank, status }: Pick<DealCardData, "rank" | "status">): string {
+  if (rank !== null) return `#${rank}`;
+  return isPending({ status }) ? "Pending" : "Not ranked";
+}
+
+/** Builds cards from ranked listings. `query` keeps the filters in each link. */
 export function buildFlipCards(
-  ranked: { listing: Property; result: FlipResult }[],
+  ranked: { listing: Property; result: FlipResult; rank: number | null }[],
   isEdited: (id: string) => boolean = () => false,
+  query = "",
 ): DealCardData[] {
-  return ranked.map(({ listing, result }, index) => ({
-    ...buildFlipCard(listing, result, index + 1),
-    href: `/listings/${encodeURIComponent(listing.id)}`,
+  return ranked.map(({ listing, result, rank }) => ({
+    ...buildFlipCard(listing, result, rank),
+    href: `/listings/${encodeURIComponent(listing.id)}${query}`,
     edited: isEdited(listing.id),
   }));
 }
@@ -59,7 +67,7 @@ export function buildFlipCards(
 function buildFlipCard(
   property: Property,
   result: FlipResult,
-  rank: number,
+  rank: number | null,
 ): DealCardData {
   const base = { ...describeProperty(property), rank, figures: [listPrice(property)] };
 
@@ -107,14 +115,15 @@ function buildFlipCard(
   };
 }
 
-/** Builds cards from ranked rentals, best first. */
+/** Builds cards from ranked rentals. `query` keeps the filters in each link. */
 export function buildRentCards(
-  ranked: { listing: Property; result: RentalResult }[],
+  ranked: { listing: Property; result: RentalResult; rank: number | null }[],
   isEdited: (id: string) => boolean = () => false,
+  query = "",
 ): DealCardData[] {
-  return ranked.map(({ listing, result }, index) => ({
-    ...buildRentCard(listing, result, index + 1),
-    href: `/listings/${encodeURIComponent(listing.id)}/rent`,
+  return ranked.map(({ listing, result, rank }) => ({
+    ...buildRentCard(listing, result, rank),
+    href: `/listings/${encodeURIComponent(listing.id)}/rent${query}`,
     edited: isEdited(listing.id),
   }));
 }
@@ -122,7 +131,7 @@ export function buildRentCards(
 function buildRentCard(
   property: Property,
   result: RentalResult,
-  rank: number,
+  rank: number | null,
 ): DealCardData {
   const base = {
     ...describeProperty(property),
@@ -181,6 +190,7 @@ export function describeProperty(property: Property) {
     location: `${property.city}, ${property.state}`,
     status: property.status,
     daysListed: property.daysListed,
+    daysLabel: DAYS_TEXT[getDaysLabel(property.daysListed)].label,
     facts: [
       fact(property.beds, "bd", "Beds"),
       fact(property.baths, "ba", "Baths"),

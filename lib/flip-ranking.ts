@@ -121,7 +121,7 @@ export function scoreFlip(
 
 /**
  * Best deal first: gap %, then profit, then ID to keep the order stable.
- * Listings that can't be scored go last.
+ * Listings that can't be scored go last. They and pending listings get no rank.
  */
 export function rankFlips<T extends FlipListing>(
   listings: readonly T[],
@@ -129,8 +129,8 @@ export function rankFlips<T extends FlipListing>(
     assumptions = DEFAULT_FLIP_ASSUMPTIONS,
     includePending = false,
   }: { assumptions?: FlipAssumptions; includePending?: boolean } = {},
-): { listing: T; result: FlipResult }[] {
-  return listings
+): { listing: T; result: FlipResult; rank: number | null }[] {
+  const sorted = listings
     .filter((listing) => includePending || !isPending(listing))
     .map((listing) => ({ listing, result: scoreFlip(listing, assumptions) }))
     .sort(
@@ -138,6 +138,18 @@ export function rankFlips<T extends FlipListing>(
         compareResults(a.result, b.result) ||
         a.listing.id.localeCompare(b.listing.id),
     );
+  return numberRanks(sorted);
+}
+
+/** Skips pending listings, so showing them doesn't shift the other ranks. */
+export function numberRanks<
+  T extends { listing: Pick<FlipListing, "status">; result: { scored: boolean } },
+>(sorted: T[]): (T & { rank: number | null })[] {
+  let last = 0;
+  return sorted.map((row) => ({
+    ...row,
+    rank: row.result.scored && !isPending(row.listing) ? ++last : null,
+  }));
 }
 
 function compareResults(a: FlipResult, b: FlipResult): number {

@@ -2,7 +2,16 @@
 
 import { useSearchParams } from "next/navigation";
 import type { Property } from "@/db/schema";
-import { buildFlipCards, buildRentCards } from "@/lib/deal-card";
+import { buildFlipCards, buildRentCards, type DealCardData } from "@/lib/deal-card";
+import {
+  type Filters,
+  filterQuery,
+  listCities,
+  matchesFlip,
+  matchesRent,
+  picksHref,
+  readFilters,
+} from "@/lib/filters";
 import {
   applyAssumptions,
   applyEstimates,
@@ -26,37 +35,75 @@ import {
 import { rankRentals } from "@/lib/rental-ranking";
 import { rentalExplanation } from "@/lib/rental-text";
 import { DealCard } from "./deal-card";
+import { FilterBar } from "./filter-bar";
+import { ListingRow } from "./listing-row";
 import { ModeSwitch } from "./mode-switch";
+import { SaveButton, ShortlistLink } from "./save-button";
 import { updateFlipEdits, useFlipEdits } from "./use-flip-edits";
 import { updateRentalEdits, useRentalEdits } from "./use-rental-edits";
+import { useShortlist } from "./use-shortlist";
 
 /** Ranks in the browser, because Maya's edits are saved there. */
-export function PicksView({ listings }: { listings: Property[] }) {
-  // Kept in the URL, so going back from a listing returns to the same tab.
-  const mode: Mode = useSearchParams().get("mode") === "rent" ? "rent" : "flip";
+export function PicksView({
+  listings,
+  savedIds,
+}: {
+  listings: Property[];
+  savedIds: string[];
+}) {
+  // Kept in the URL, so going back from a listing returns to the same view.
+  const params = useSearchParams();
+  const mode: Mode = params.get("mode") === "rent" ? "rent" : "flip";
+  const cities = listCities(listings);
+  const filters = readFilters(params, mode, cities);
+  const shortlist = useShortlist(savedIds);
   const edits = useFlipEdits();
   const rentalEdits = useRentalEdits();
   const assumptions = applyAssumptions(edits);
   const rentalAssumptions = applyRentalAssumptions(rentalEdits);
   const edited = listings.map((listing) => applyEstimates(listing, edits));
 
-  const cards =
-    mode === "flip"
-      ? buildFlipCards(
-          rankFlips(edited, { assumptions }).slice(0, 3),
-          (id) => isListingEdited(edits, id),
-        )
-      : buildRentCards(
-          rankRentals(
-            edited.map((listing) => applyRent(listing, rentalEdits)),
-            { assumptions: rentalAssumptions },
-          ).slice(0, 3),
-          (id) => isRepairEdited(edits, id) || isRentEdited(rentalEdits, id),
-        );
+  const { cards, total } = mode === "flip" ? flipCards() : rentCards();
+  // Only ranked houses get a large card. Pending ones go in the rows.
+  const top = cards.filter((card) => card.rank !== null).slice(0, 3);
+  const rest = cards.filter((card) => !top.includes(card));
+
+  function flipCards() {
+    const ranked = rankFlips(edited, { assumptions, includePending: filters.pending });
+    const cards = buildFlipCards(
+      ranked.filter((row) => matchesFlip(row, filters)),
+      (id) => isListingEdited(edits, id),
+      filterQuery(filters),
+    );
+    return { cards, total: ranked.length };
+  }
+
+  function rentCards() {
+    const ranked = rankRentals(
+      edited.map((listing) => applyRent(listing, rentalEdits)),
+      { assumptions: rentalAssumptions, includePending: filters.pending },
+    );
+    const cards = buildRentCards(
+      ranked.filter((row) => matchesRent(row, filters)),
+      (id) => isRepairEdited(edits, id) || isRentEdited(rentalEdits, id),
+      filterQuery(filters),
+    );
+    return { cards, total: ranked.length };
+  }
+
+  const saveButton = (card: DealCardData) => (
+    <SaveButton id={card.propertyId} address={card.address} shortlist={shortlist} />
+  );
 
   return (
     <>
-      <ModeSwitch mode={mode} onChange={showMode} />
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <ModeSwitch
+          mode={mode}
+          onChange={(next) => showPicks(next, { ...filters, deal: null })}
+        />
+        <ShortlistLink count={shortlist.ids.length} query={filterQuery(filters, mode)} />
+      </div>
       <p className="mt-4 text-sm text-muted">
         {mode === "flip"
           ? flipExplanation(assumptions)
@@ -83,23 +130,48 @@ export function PicksView({ listings }: { listings: Property[] }) {
           }}
         />
       )}
-      {cards.length > 0 ? (
-        <ol className="mt-6 grid gap-4 lg:grid-cols-3">
-          {cards.map((card) => (
+      {listings.length === 0 ? (
+        <p className="mt-6">No listings have been loaded yet.</p>
+      ) : (
+        <FilterBar
+          mode={mode}
+          filters={filters}
+          cities={cities}
+          shown={cards.length}
+          total={total}
+          onChange={(next) => showPicks(mode, next)}
+        />
+      )}
+      {listings.length > 0 && cards.length === 0 && (
+        <p className="mt-6">No listings match these filters.</p>
+      )}
+      {top.length > 0 && (
+        <ol className="mt-4 grid gap-4 lg:grid-cols-3">
+          {top.map((card) => (
             <li key={card.propertyId}>
-              <DealCard card={card} />
+              <DealCard card={card} action={saveButton(card)} />
             </li>
           ))}
         </ol>
-      ) : (
-        <p className="mt-6">No listings have been loaded yet.</p>
+      )}
+      {rest.length > 0 && (
+        <section className="mt-8">
+          <h2 className="font-semibold">{top.length > 0 ? "More matches" : "Matches"}</h2>
+          <ol className="mt-3 grid gap-3">
+            {rest.map((card) => (
+              <li key={card.propertyId}>
+                <ListingRow card={card} action={saveButton(card)} />
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
     </>
   );
 }
 
-function showMode(mode: Mode): void {
-  window.history.replaceState(null, "", mode === "rent" ? "/?mode=rent" : "/");
+function showPicks(mode: Mode, filters: Filters): void {
+  window.history.replaceState(null, "", picksHref(mode, filters));
 }
 
 function EditNotice({

@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import type { Property } from "@/db/schema";
 import { describeProperty } from "@/lib/deal-card";
 import { isPending } from "@/lib/flip-ranking";
+import { SaveButton, ShortlistLink } from "./save-button";
+import { useShortlist } from "./use-shortlist";
 
 // Pieces shared by the flip and rental listing pages.
 
@@ -23,33 +25,42 @@ export function ListingHeader({
   rankText,
   edited,
   backHref,
+  savedIds,
 }: {
   listing: Property;
   rankText: string;
   edited: boolean;
-  backHref: "/" | "/?mode=rent";
+  backHref: string;
+  savedIds: string[];
 }) {
+  const shortlist = useShortlist(savedIds);
   const { address, location, facts, status, daysListed } = describeProperty(listing);
   return (
     <>
-      <Link
-        href={backHref}
-        className="inline-flex min-h-11 items-center font-semibold text-accent"
-      >
-        ← Back to picks
-      </Link>
-      <header className="mt-2">
-        <p className="text-sm font-semibold text-accent">
-          {rankText}
-          {edited && " · Edited"}
-        </p>
-        <h2 className="text-xl font-semibold break-words">{address}</h2>
-        <p className="text-muted">{location}</p>
-        <p className="mt-1 text-sm text-muted">
-          {[...facts, status, `Listed ${daysListed} ${daysListed === 1 ? "day" : "days"}`].join(
-            " · ",
-          )}
-        </p>
+      <nav className="flex flex-wrap justify-between gap-x-4">
+        <Link
+          href={backHref}
+          className="inline-flex min-h-11 items-center font-semibold text-accent"
+        >
+          ← Back to picks
+        </Link>
+        <ShortlistLink count={shortlist.ids.length} query={backHref.slice(1)} />
+      </nav>
+      <header className="mt-2 flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-accent">
+            {rankText}
+            {edited && " · Edited"}
+          </p>
+          <h2 className="text-xl font-semibold break-words">{address}</h2>
+          <p className="text-muted">{location}</p>
+          <p className="mt-1 text-sm text-muted">
+            {[...facts, status, `Listed ${daysListed} ${daysListed === 1 ? "day" : "days"}`].join(
+              " · ",
+            )}
+          </p>
+        </div>
+        <SaveButton id={listing.id} address={address} shortlist={shortlist} />
       </header>
     </>
   );

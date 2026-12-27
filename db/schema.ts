@@ -32,8 +32,8 @@ export const properties = pgTable("properties", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// Unused until sign-in ships. userId is the Neon Auth user ID; it has no
-// foreign key because Neon manages those tables.
+// There is no sign-in. userId is the random ID in the visitor cookie, so it has
+// no table to reference.
 export const shortlistItems = pgTable(
   "shortlist_items",
   {

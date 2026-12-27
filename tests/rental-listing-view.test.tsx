@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { RentalListingView } from "@/components/rental-listing-view";
 import seed from "@/data/properties.json";
 import type { Property } from "@/db/schema";
@@ -7,12 +7,14 @@ import { parseListings } from "@/lib/parse-listings";
 import { HIGH_RENT_WARNING, VERIFY_RENT_WARNING } from "@/lib/rental-text";
 import { makeProperty } from "./fixtures";
 
+vi.mock("@/app/actions", () => ({ setSaved: vi.fn() })); // Needs a server.
+
 const listings = parseListings(seed).map((row) => makeProperty(row as Partial<Property>));
 
 /** Visible text only, with a single space between elements. */
 function render(id: string, rows = listings): string {
   const original = rows.find((row) => row.id === id)!;
-  return renderToStaticMarkup(<RentalListingView original={original} listings={rows} />)
+  return renderToStaticMarkup(<RentalListingView original={original} listings={rows} savedIds={["P021"]} backHref="/?mode=rent" />)
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ");
 }
