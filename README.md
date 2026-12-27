@@ -4,7 +4,7 @@ Helps a busy real estate investor narrow a week of listings down to the 3 worth 
 
 **Live URL:** https://build-challenge-khaki.vercel.app/ (no login needed)
 **Track:** 1, Investor Marketplace
-**Video walkthrough:** TODO
+**Video walkthrough:** https://drive.google.com/file/d/108wOTzplEqjtORNd106AMZYzZF82s6FN/view?usp=sharing 
 
 ## The problem
 
