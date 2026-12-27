@@ -39,4 +39,3 @@ On a team, I wouldn't trust AI to decide what a "good deal" means, or to decide 
 ## Full history
 
 - **Claude Code:** [docs/ai-history/claude-code.md](docs/ai-history/claude-code.md) has my prompts, its replies, its questions and its plans. The notes at the top say what was shortened, redacted or left out.
-- **Claude Desktop:** **TODO: add the share link or export.**
