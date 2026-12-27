@@ -7,12 +7,17 @@ import {
   applyAssumptions,
   applyEstimates,
   hasEdits,
+  hasRepairEdits,
   isListingEdited,
+  isRepairEdited,
   NO_EDITS,
+  resetRepairs,
 } from "@/lib/flip-edits";
 import { rankFlips } from "@/lib/flip-ranking";
 import { flipExplanation } from "@/lib/flip-text";
-import { type Mode, SAMPLE_RENT_PICKS } from "@/lib/picks";
+import type { Mode } from "@/lib/picks";
+import { DEFAULT_RENTAL_ASSUMPTIONS, rankRentals } from "@/lib/rental-ranking";
+import { rentalExplanation } from "@/lib/rental-text";
 import { DealCard } from "./deal-card";
 import { ModeSwitch } from "./mode-switch";
 import { updateFlipEdits, useFlipEdits } from "./use-flip-edits";
@@ -22,17 +27,18 @@ export function PicksView({ listings }: { listings: Property[] }) {
   const [mode, setMode] = useState<Mode>("flip");
   const edits = useFlipEdits();
   const assumptions = applyAssumptions(edits);
+  const edited = listings.map((listing) => applyEstimates(listing, edits));
 
   const cards =
     mode === "flip"
       ? buildFlipCards(
-          rankFlips(
-            listings.map((listing) => applyEstimates(listing, edits)),
-            { assumptions },
-          ).slice(0, 3),
+          rankFlips(edited, { assumptions }).slice(0, 3),
           (id) => isListingEdited(edits, id),
         )
-      : buildRentCards(SAMPLE_RENT_PICKS, listings);
+      : buildRentCards(
+          rankRentals(edited).slice(0, 3),
+          (id) => isRepairEdited(edits, id),
+        );
 
   return (
     <>
@@ -40,19 +46,21 @@ export function PicksView({ listings }: { listings: Property[] }) {
       <p className="mt-4 text-sm text-muted">
         {mode === "flip"
           ? flipExplanation(assumptions)
-          : "Sample picks. Rental ranking isn’t live yet."}
+          : rentalExplanation(DEFAULT_RENTAL_ASSUMPTIONS)}
       </p>
       {mode === "flip" && hasEdits(edits) && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 text-sm">
-          <p className="font-medium">Using your edits.</p>
-          <button
-            type="button"
-            onClick={() => updateFlipEdits(() => NO_EDITS)}
-            className="min-h-11 cursor-pointer font-semibold text-accent underline"
-          >
-            Reset all edits
-          </button>
-        </div>
+        <EditNotice
+          text="Using your edits."
+          action="Reset all edits"
+          onReset={() => updateFlipEdits(() => NO_EDITS)}
+        />
+      )}
+      {mode === "rent" && hasRepairEdits(edits) && (
+        <EditNotice
+          text="Using your repair edits."
+          action="Reset repair edits"
+          onReset={() => updateFlipEdits(resetRepairs)}
+        />
       )}
       {cards.length > 0 ? (
         <ol className="mt-6 grid gap-4 lg:grid-cols-3">
@@ -66,5 +74,28 @@ export function PicksView({ listings }: { listings: Property[] }) {
         <p className="mt-6">No listings have been loaded yet.</p>
       )}
     </>
+  );
+}
+
+function EditNotice({
+  text,
+  action,
+  onReset,
+}: {
+  text: string;
+  action: string;
+  onReset: () => void;
+}) {
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-4 text-sm">
+      <p className="font-medium">{text}</p>
+      <button
+        type="button"
+        onClick={onReset}
+        className="min-h-11 cursor-pointer font-semibold text-accent underline"
+      >
+        {action}
+      </button>
+    </div>
   );
 }

@@ -109,6 +109,25 @@ export function isListingEdited(edits: FlipEdits, id: string): boolean {
   return edits.listings[id] !== undefined;
 }
 
+export function isRepairEdited(edits: FlipEdits, id: string): boolean {
+  return edits.listings[id]?.repairEstimate !== undefined;
+}
+
+export function hasRepairEdits(edits: FlipEdits): boolean {
+  return Object.keys(edits.listings).some((id) => isRepairEdited(edits, id));
+}
+
+/** Clears repair edits on every listing. ARV and assumption edits stay. */
+export function resetRepairs(edits: FlipEdits): FlipEdits {
+  const listings: FlipEdits["listings"] = {};
+  for (const [id, edit] of Object.entries(edits.listings)) {
+    const rest = { ...edit };
+    delete rest.repairEstimate;
+    if (Object.keys(rest).length > 0) listings[id] = rest;
+  }
+  return { ...edits, listings };
+}
+
 export function areAssumptionsEdited(edits: FlipEdits): boolean {
   return Object.keys(edits.assumptions).length > 0;
 }

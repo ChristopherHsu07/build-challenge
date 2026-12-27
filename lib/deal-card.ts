@@ -6,6 +6,8 @@ import {
   unscoredReason,
 } from "./flip-text";
 import { formatNumber } from "./format";
+import type { RentalResult } from "./rental-ranking";
+import { LOAN_LABELS, rentalUnscoredReason } from "./rental-text";
 
 export type Figure = {
   id: string;
@@ -105,38 +107,71 @@ function buildFlipCard(
   };
 }
 
-/** Builds cards in pick order, skipping picks that aren't in the database. */
+/** Builds cards from ranked rentals, best first. They don't link anywhere yet. */
 export function buildRentCards(
-  pickIds: string[],
-  properties: Property[],
+  ranked: { listing: Property; result: RentalResult }[],
+  isEdited: (id: string) => boolean = () => false,
 ): DealCardData[] {
-  const byId = new Map(properties.map((property) => [property.id, property]));
-  return pickIds
-    .flatMap((id) => byId.get(id) ?? [])
-    .map((property, index) => ({
-      ...describeProperty(property),
-      rank: index + 1,
-      headlines: [
-        {
-          id: "rent",
-          label: "Rent",
-          value: property.rentEstimateMonthly,
-          format: "usdPerMonth",
-          kind: "estimate",
-        },
+  return ranked.map(({ listing, result }, index) => ({
+    ...buildRentCard(listing, result, index + 1),
+    edited: isEdited(listing.id),
+  }));
+}
+
+function buildRentCard(
+  property: Property,
+  result: RentalResult,
+  rank: number,
+): DealCardData {
+  const base = {
+    ...describeProperty(property),
+    rank,
+    figures: [
+      listPrice(property),
+      {
+        id: "rent",
+        label: "Rent",
+        value: property.rentEstimateMonthly,
+        format: "usdPerMonth",
+        kind: "estimate",
+      } satisfies Figure,
+    ],
+  };
+
+  if (!result.scored) {
+    return {
+      ...base,
+      headlines: [],
+      sections: [
+        { id: "missing", title: "Missing data", text: rentalUnscoredReason(result) },
       ],
-      figures: [
-        listPrice(property),
-        {
-          id: "repairs",
-          label: "Repairs",
-          value: property.repairEstimate,
-          format: "usd",
-          kind: "estimate",
-        },
-      ],
-      sections: [],
-    }));
+    };
+  }
+
+  const days = DAYS_TEXT[result.daysLabel];
+  return {
+    ...base,
+    headlines: [
+      {
+        id: "cap-rate",
+        label: "Yearly return before loan",
+        value: result.capRatePercent,
+        format: "percent",
+        kind: "calculated",
+      },
+      {
+        id: "cash-flow",
+        label: "Cash flow",
+        value: result.cashFlow,
+        format: "usdPerMonth",
+        kind: "estimate",
+      },
+    ],
+    badge: LOAN_LABELS[result.loanLabel],
+    sections: [
+      { id: "days", title: `Time listed: ${days.label}`, text: days.message },
+    ],
+  };
 }
 
 export function describeProperty(property: Property) {

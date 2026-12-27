@@ -8,6 +8,8 @@ import { DEFAULT_FLIP_ASSUMPTIONS, rankFlips } from "@/lib/flip-ranking";
 import { flipExplanation } from "@/lib/flip-text";
 import { formatFigure } from "@/lib/format";
 import { parseListings } from "@/lib/parse-listings";
+import { DEFAULT_RENTAL_ASSUMPTIONS, rankRentals } from "@/lib/rental-ranking";
+import { rentalExplanation } from "@/lib/rental-text";
 import { makeProperty } from "./fixtures";
 
 const listings = parseListings(seed).map((row) => makeProperty(row as Partial<Property>));
@@ -15,7 +17,7 @@ const listings = parseListings(seed).map((row) => makeProperty(row as Partial<Pr
 const flipCard = (overrides: Partial<Property>) =>
   buildFlipCards(rankFlips([makeProperty(overrides)]))[0];
 const rentCard = (overrides: Partial<Property> = {}) =>
-  buildRentCards(["P001"], [makeProperty(overrides)])[0];
+  buildRentCards(rankRentals([makeProperty(overrides)]))[0];
 const text = (card: Parameters<typeof DealCard>[0]["card"]) =>
   renderToStaticMarkup(<DealCard card={card} />);
 
@@ -57,28 +59,59 @@ test("the explanation states the assumptions in use", () => {
 });
 
 describe("rent cards", () => {
-  test("lead with monthly rent", () => {
-    const card = rentCard();
-    expect(card.headlines[0]).toMatchObject({ id: "rent", value: 2660, format: "usdPerMonth" });
-    expect(card.figures.map((figure) => figure.value)).toEqual([156000, 25000]);
-    expect(card.facts).toEqual(["2 bd", "1.5 ba", "1,976 sqft"]);
+  const top = buildRentCards(rankRentals(listings).slice(0, 3));
+
+  test.each([
+    [0, "P021", ["10.3%", "$843/mo", "$189,000", "$3,840/mo"], "Normal"],
+    [1, "P004", ["8.0%", "$333/mo", "$147,000", "$2,630/mo"], "Stale"],
+    [2, "P023", ["7.5%", "$216/mo", "$134,000", "$1,960/mo"], "Stale"],
+  ])("seed pick %i is %s with the spec's figures", (index, id, figures, days) => {
+    const card = top[index];
+    expect(card).toMatchObject({
+      propertyId: id,
+      rank: index + 1,
+      badge: "Covers the loan comfortably",
+    });
+    expect(card.headlines.map((figure) => figure.label)).toEqual([
+      "Yearly return before loan",
+      "Cash flow",
+    ]);
+    expect(card.figures.map((figure) => figure.label)).toEqual(["List price", "Rent"]);
+    expect([...card.headlines, ...card.figures].map(formatFigure)).toEqual(figures);
+    expect(card.sections.map((section) => section.title)).toEqual([`Time listed: ${days}`]);
   });
 
-  test("missing details are stated, not zeroed", () => {
+  test("don't link to the flip listing page", () => {
+    const html = text(top[0]);
+    expect(html).not.toContain("href=");
+    expect(html).not.toContain("View details");
+  });
+
+  test("negative cash flow is shown as a loss", () => {
+    const p017 = listings.find((row) => row.id === "P017")!;
+    const html = text(rentCard(p017));
+    expect(html).toContain("Loses money each month");
+    expect(html).toContain("-$45/mo");
+  });
+
+  test("a listing that can't be scored names the field and shows no $0", () => {
     const html = text(rentCard({ rentEstimateMonthly: null, beds: null }));
+    expect(html).toContain("Can’t score");
+    expect(html).toContain("Missing or not above $0: rent.");
     expect(html).toContain("Not provided");
     expect(html).toContain("Beds not provided");
-    expect(html).not.toContain("$0");
+    expect(html).not.toContain("Cash flow");
   });
 
-  test("keep pick order and skip unknown IDs", () => {
-    const rows = [makeProperty({ id: "A" }), makeProperty({ id: "B" })];
-    const cards = buildRentCards(["B", "missing", "A"], rows);
-    expect(cards.map((card) => [card.rank, card.propertyId])).toEqual([
-      [1, "B"],
-      [2, "A"],
-    ]);
+  test("an unknown state is named", () => {
+    expect(text(rentCard({ state: "OH" }))).toContain("figures for state: OH.");
   });
+});
+
+test("the rental explanation states the loan in use", () => {
+  expect(rentalExplanation(DEFAULT_RENTAL_ASSUMPTIONS)).toContain(
+    "25% down on a 30-year loan at 7.75%",
+  );
 });
 
 test("the card renders figures inside a section", () => {

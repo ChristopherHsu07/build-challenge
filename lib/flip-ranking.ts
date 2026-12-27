@@ -151,11 +151,11 @@ export function isPending({ status }: Pick<FlipListing, "status">): boolean {
   return status.trim().toLowerCase() === "pending";
 }
 
-function isUsable(value: number | null): value is number {
+export function isUsable(value: number | null): value is number {
   return value !== null && Number.isFinite(value) && value > 0;
 }
 
-function percentOf(amount: number, percent: number): number {
+export function percentOf(amount: number, percent: number): number {
   return (amount * percent) / 100;
 }
 
@@ -164,7 +164,7 @@ function getGapLabel(gapPercent: number): GapLabel {
   return gapPercent >= -5 ? "negotiable" : "too-expensive";
 }
 
-function getDaysLabel(daysListed: number): DaysLabel {
+export function getDaysLabel(daysListed: number): DaysLabel {
   if (daysListed < 15) return "new";
   return daysListed < 60 ? "normal" : "stale";
 }

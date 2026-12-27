@@ -9,11 +9,14 @@ import {
   ESTIMATE_RANGE,
   type FlipEdits,
   hasEdits,
+  hasRepairEdits,
+  isRepairEdited,
   NO_EDITS,
   parseInput,
   readEdits,
   resetAssumptions,
   resetListing,
+  resetRepairs,
 } from "@/lib/flip-edits";
 import { DEFAULT_FLIP_ASSUMPTIONS, rankFlips } from "@/lib/flip-ranking";
 import { parseListings } from "@/lib/parse-listings";
@@ -114,4 +117,24 @@ describe("applying edits", () => {
     expect(applyAssumptions(reset)).toEqual(DEFAULT_FLIP_ASSUMPTIONS);
     expect(applyEstimates(p023, reset).arvEstimate).toBe(200000);
   });
+});
+
+test("clearing repair edits keeps ARV and assumption edits", () => {
+  const p021 = listings.find((row) => row.id === "P021")!;
+  const kept = editAssumption(
+    editEstimate(NO_EDITS, p023, "arvEstimate", 200000),
+    "sellingCostPercent",
+    10,
+  );
+  const edits = editEstimate(
+    editEstimate(kept, p023, "repairEstimate", 40000),
+    p021,
+    "repairEstimate",
+    50000,
+  );
+  expect(hasRepairEdits(edits)).toBe(true);
+  expect(isRepairEdited(edits, "P021")).toBe(true);
+  expect(resetRepairs(edits)).toEqual(kept);
+  expect(hasRepairEdits(kept)).toBe(false);
+  expect(isRepairEdited(kept, "P023")).toBe(false);
 });
